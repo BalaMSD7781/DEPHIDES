@@ -29,7 +29,7 @@ Traditional Machine Learning models treat URLs as a "bag of words," completely m
 The proposed **CNN + BiLSTM** architecture was rigorously benchmarked against standard Deep Learning and Traditional Machine Learning models using a testing set of over 515,000 unseen URLs.
 
 ### Final Master Comparison
-![Master Comparison Graph](test_results/Model_Comparison.png)
+![Master Comparison Graph](assets/Model_Comparison.png)
 
 ### Champion Model Metrics (CNN + BiLSTM)
 * **Test Accuracy:** 98.95%
@@ -42,6 +42,22 @@ The proposed **CNN + BiLSTM** architecture was rigorously benchmarked against st
 
 ---
 
+## ⚡ Quick Start
+
+```bash
+git clone https://github.com/BalaMSD7781/DEPHIDES.git
+cd DEPHIDES
+python -m venv venv && venv\Scripts\activate   # Linux/macOS: source venv/bin/activate
+pip install -r requirements.txt
+
+# Interactive phishing scanner (uses test_results/cnn_bilstm/best_model.h5)
+python src/predict.py
+```
+
+**Retraining:** `src/dl.py` was run on Kaggle (GPU). Download the dataset (see [`dataset/README.md`](dataset/README.md)), then point `dataset_dir` in `src/dl.py` at your local `dataset/big_dataset` folder. After training, `src/generate_graphs.py` rebuilds every plot in `test_results/`.
+
+---
+
 ## 📂 Repository Structure
 
 
@@ -49,7 +65,7 @@ The proposed **CNN + BiLSTM** architecture was rigorously benchmarked against st
 DEPHIDES/
 ├── assets/                  # Diagrams and presentation graphics
 ├── dataset/
-│   └── big_dataset/         # Contains the 5.2M URL split (train.txt, val.txt, test.txt)
+│   └── README.md            # Dataset details and download link (5.2M URLs, not committed)
 ├── src/                     # Core Source Code
 │   ├── dl.py                # Main training pipeline 
 │   ├── dl_models.py         # Keras architecture definitions
@@ -57,12 +73,19 @@ DEPHIDES/
 │   ├── generate_graphs.py   # Automated data visualization script
 │   └── tokenizer.pkl        # Character-level vocabulary mapping
 ├── test_results/            # Automated benchmarking and graph outputs
-│   ├── cnn_bilstm/          # Convolution Neural Network + Bidirectional Long Short Term Memory Model Results
+│   ├── cnn_bilstm/          # CNN + BiLSTM results and best_model.h5 (used by predict.py)
 │   ├── ann_base/            # Artificial Neural Network Baseline Results
 │   ├── rnn_base/            # Recurrent Neural Network Baseline Results
-│   ├── NB/                  # Navie Bayes Baseline Results
+│   ├── NB/                  # Naive Bayes Baseline Results
 │   ├── RF/                  # Random Forest Baseline Results
 │   └── SVM/                 # Support Vector Machines Baseline Results
 ├── requirements.txt         # Python dependencies
 ├── .gitignore               # Excludes large binaries and datasets
 └── README.md                # Project documentation
+```
+
+---
+
+## 🙏 Acknowledgements
+
+Based on *DEPHIDES: Deep Learning Based Phishing Detection System* ([IEEE](https://ieeexplore.ieee.org/document/10388305)). The dataset was created by Ebubekir Büber.

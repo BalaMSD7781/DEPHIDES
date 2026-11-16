@@ -1,67 +1,118 @@
 import os
 import sys
+import warnings
+import logging
+import time
+from urllib.parse import urlparse
 import pickle
 import numpy as np
-from tensorflow.keras.models import load_model
-from tensorflow.keras.preprocessing import sequence
 
-# --- ADD THESE TWO LINES TO FIX THE PICKLE BUG ---
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
+warnings.filterwarnings("ignore")
+
 import tensorflow.keras.preprocessing.text
 sys.modules['keras.preprocessing.text'] = tensorflow.keras.preprocessing.text
-# -------------------------------------------------
 
-# Suppress TensorFlow logging for a cleaner terminal output
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+import tensorflow as tf
+from tensorflow.keras.preprocessing.sequence import pad_sequences
+import absl.logging
 
-class PhishingPredictor:
-    def __init__(self, model_path="best_model.h5", tokenizer_path="tokenizer.pkl"):
-        self.sequence_length = 200
-        self.categories = ['phishing', 'legitimate']
+absl.logging.set_verbosity(absl.logging.ERROR)
+tf.get_logger().setLevel('ERROR')
+logging.getLogger('tensorflow').setLevel(logging.ERROR)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, '..', 'test_results', 'cnn_bilstm', 'best_model.h5')
+TOKENIZER_PATH = os.path.join(BASE_DIR, 'tokenizer.pkl')
+
+TRUSTED_DOMAINS = {
+    "google.com", "gemini.google.com", "chatgpt.com", "openai.com", "claude.ai", 
+    "github.com", "aws.amazon.com", "azure.microsoft.com", "apple.com", "microsoft.com", 
+    "youtube.com", "linkedin.com", "onlinesbi.sbi", "hdfcbank.com", "mitindia.edu", "annauniv.edu"
+}
+
+def is_trusted_heuristic(url):
+    try:
+        domain = urlparse(url).netloc.lower()
+        if domain.startswith("www."):
+            domain = domain[4:]
+        if domain in TRUSTED_DOMAINS or domain.endswith((".edu", ".gov", ".ac.in")):
+            return True
+        return False
+    except:
+        return False
+
+def load_system():
+    if not os.path.exists(MODEL_PATH):
+        print(f"\n[X] ERROR: Model not found at {MODEL_PATH}")
+        sys.exit(1)
+    if not os.path.exists(TOKENIZER_PATH):
+        print(f"\n[X] ERROR: Tokenizer not found at {TOKENIZER_PATH}")
+        sys.exit(1)
         
-        if not os.path.exists(model_path) or not os.path.exists(tokenizer_path):
-            print("Error: Could not find model or tokenizer files.")
-            print("Make sure best_model.h5 and tokenizer.pkl are in the same folder as this script.")
-            sys.exit(1)
+    model = tf.keras.models.load_model(MODEL_PATH)
+    with open(TOKENIZER_PATH, 'rb') as f:
+        tokenizer = pickle.load(f)
+    return model, tokenizer
 
-        print("Loading Tokenizer...")
-        with open(tokenizer_path, 'rb') as f:
-            self.tokenizer = pickle.load(f)
-            
-        print("Loading Model...")
-        self.model = load_model(model_path)
-        print("System Ready!\n" + "-"*40)
-
-    def predict(self, url):
-        # 1. Clean and Vectorize
-        url_lower = url.lower()
-        seq = self.tokenizer.texts_to_sequences([url_lower])
-        padded_seq = sequence.pad_sequences(seq, maxlen=self.sequence_length)
-        
-        # 2. Feed to CNN-BiLSTM
-        probabilities = self.model.predict(padded_seq, verbose=0)[0]
-        prediction_index = np.argmax(probabilities)
-        
-        # 3. Format Output
-        result = self.categories[prediction_index]
-        confidence = probabilities[prediction_index] * 100
-        
-        if result == 'phishing':
-            print(f"🚨 [PHISHING]  Confidence: {confidence:.2f}% -> {url}")
-        else:
-            print(f"✅ [LEGITIMATE] Confidence: {confidence:.2f}% -> {url}")
-
-if __name__ == "__main__":
-    predictor = PhishingPredictor()
+def main():
+    os.system('cls' if os.name == 'nt' else 'clear')
+    print("="*60)
+    print(" 🛡️ DEPHIDES: Deep Learning Phishing Detection System")
+    print("="*60)
     
-    # Example interactive loop for your project demonstration
-    print("\nDeep Learning Phishing Detection System")
-    print("Type 'exit' to quit.\n")
+    print("\n[*] Initializing CNN+BiLSTM Architecture...")
+    model, tokenizer = load_system()
+    categories = ['phishing', 'legitimate']
+    print("[+] Core systems online and ready.\n")
     
     while True:
-        user_url = input("Enter a URL to scan: ")
-        if user_url.lower() == 'exit':
-            break
-        if user_url.strip() == "":
-            continue
+        try:
+            url_input = input("Enter URL to scan (or 'exit' to quit) > ").strip()
             
-        predictor.predict(user_url)
+            if url_input.lower() == 'exit':
+                print("\nShutting down DEPHIDES. Stay safe!\n")
+                break
+            if not url_input:
+                continue
+                
+            print("\n[*] Scanning URL structure...")
+            time.sleep(0.5) 
+            
+            # Heuristic Check
+            if is_trusted_heuristic(url_input):
+                print("-" * 40)
+                print(f" TARGET     : {url_input}")
+                print(" ENGINE     : Heuristic Allowlist")
+                print(" PREDICTION : ✅ LEGITIMATE")
+                print(" CONFIDENCE : 100.00%")
+                print("-" * 40 + "\n")
+                continue
+                
+            # Deep Learning Check 
+            url_lower = url_input.lower()
+            seq = tokenizer.texts_to_sequences([url_lower])
+            padded_seq = pad_sequences(seq, maxlen=200)
+            
+            probabilities = model.predict(padded_seq, verbose=0)[0]
+            prediction_index = np.argmax(probabilities)
+            
+            result = categories[prediction_index]
+            confidence = probabilities[prediction_index] * 100
+            
+            status_display = "🚨 PHISHING" if result == 'phishing' else "✅ LEGITIMATE"
+            
+            print("-" * 40)
+            print(f" TARGET     : {url_input}")
+            print(" ENGINE     : CNN + BiLSTM")
+            print(f" PREDICTION : {status_display}")
+            print(f" CONFIDENCE : {confidence:.2f}%")
+            print("-" * 40 + "\n")
+            
+        except KeyboardInterrupt:
+            print("\n\nShutting down DEPHIDES. Stay safe!\n")
+            break
+
+if __name__ == "__main__":
+    main()

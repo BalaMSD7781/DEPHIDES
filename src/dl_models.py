@@ -11,7 +11,7 @@ class DlModels:
         self.sequence_length = sequence_length
         self.output_nodes = len(categories)
 
-    # --- THE ORIGINAL BASELINES (Upgraded to Keras 3) ---
+    # --- THE ORIGINAL BASELINES ---
     def rnn_base(self, char_index):
         model = Sequential()
         voc_size = len(char_index.keys())
@@ -50,7 +50,7 @@ class DlModels:
         model.add(Dense(self.output_nodes, activation='softmax'))
         return model
 
-    # --- YOUR HYBRID ARCHITECTURE ---
+    # --- HYBRID ARCHITECTURE ---
     def cnn_complex(self, char_index):
         model = Sequential()
         voc_size = len(char_index.keys())

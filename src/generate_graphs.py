@@ -5,7 +5,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# --- MODERN AESTHETIC SETUP ---
 sns.set_theme(style="white", context="notebook")
 plt.rcParams['font.weight'] = '500'
 plt.rcParams['axes.labelweight'] = 'bold'
@@ -15,7 +14,6 @@ results_dir = '../test_results/'
 categories = ['Phishing', 'Legitimate'] 
 master_data = []
 
-# --- EXACT MATCH FOR YOUR FOLDERS ---
 model_names = {
     'cnn_bilstm': 'CNN + BiLSTM',
     'rnn_base': 'RNN Baseline',
@@ -25,13 +23,13 @@ model_names = {
     'svm': 'Support Vector Machine'
 }
 
-print("🚀 Starting Comprehensive Graph Generation...\n")
+print("Starting Comprehensive Graph Generation...\n")
 
 for folder in os.listdir(results_dir):
     folder_path = os.path.join(results_dir, folder)
     if not os.path.isdir(folder_path): continue
     
-    # Matches your folder name safely
+    
     folder_lower = folder.lower().strip()
     pretty_name = model_names.get(folder_lower, folder.upper())
     
@@ -40,14 +38,13 @@ for folder in os.listdir(results_dir):
     
     if os.path.exists(json_path):
         print(f"Extracting data and plotting for: {pretty_name}...")
-        # ADDED UTF-8 ENCODING HERE
+    
         with open(json_path, 'r', encoding='utf-8') as f:
             res = json.load(f)
             
-        # 1. EXTRACT MODEL SUMMARY
+        # MODEL SUMMARY
         summary_text = res.get('hiperparameter', {}).get('model_summary', '')
         if summary_text:
-            # ADDED UTF-8 ENCODING HERE to fix the Windows crash!
             with open(os.path.join(folder_path, 'model_summary.txt'), 'w', encoding='utf-8') as f:
                 f.write(summary_text)
                 
@@ -56,7 +53,7 @@ for folder in os.listdir(results_dir):
         if 'accuracy' in history and 'val_accuracy' in history:
             epochs = range(1, len(history['accuracy']) + 1)
             
-            # 2. ACCURACY GRAPH
+            # ACCURACY GRAPH
             fig, ax = plt.subplots(figsize=(10, 6), dpi=300)
             ax.plot(epochs, history['accuracy'], color='#3b82f6', linewidth=3, marker='o', markersize=6, label='Training Accuracy')
             ax.plot(epochs, history['val_accuracy'], color='#f59e0b', linewidth=3, marker='s', markersize=6, label='Validation Accuracy')
@@ -72,7 +69,7 @@ for folder in os.listdir(results_dir):
             plt.savefig(os.path.join(folder_path, 'accuracy.png'))
             plt.close()
             
-            # 3. LOSS GRAPH
+            #  LOSS GRAPH
             fig, ax = plt.subplots(figsize=(10, 6), dpi=300)
             ax.plot(epochs, history['loss'], color='#ef4444', linewidth=3, marker='o', markersize=6, label='Training Loss')
             ax.plot(epochs, history['val_loss'], color='#10b981', linewidth=3, marker='s', markersize=6, label='Validation Loss')
@@ -92,7 +89,7 @@ for folder in os.listdir(results_dir):
         if cm:
             cm_array = np.array(cm)
             
-            # 4. STANDARD CONFUSION MATRIX
+            # CONFUSION MATRIX
             fig, ax = plt.subplots(figsize=(8, 6), dpi=300)
             sns.heatmap(cm_array, annot=True, fmt='d', cmap='mako_r', cbar=False, 
                         annot_kws={"size": 18, "weight": "bold"}, 
@@ -104,7 +101,7 @@ for folder in os.listdir(results_dir):
             plt.savefig(os.path.join(folder_path, 'confusion_matrix.png'))
             plt.close()
             
-            # 5. NORMALIZED CONFUSION MATRIX
+            # NORMALIZED CONFUSION MATRIX
             cm_normalized = cm_array.astype('float') / cm_array.sum(axis=1)[:, np.newaxis]
             fig, ax = plt.subplots(figsize=(8, 6), dpi=300)
             sns.heatmap(cm_normalized, annot=True, fmt='.2%', cmap='mako_r', cbar=False, 
@@ -122,7 +119,7 @@ for folder in os.listdir(results_dir):
 
     elif os.path.exists(report_path):
         print(f"Extracting data for: {pretty_name}...")
-        # ADDED UTF-8 ENCODING HERE too
+    
         with open(report_path, 'r', encoding='utf-8') as f:
             for line in f:
                 if line.startswith('Accuracy:'):
@@ -130,13 +127,13 @@ for folder in os.listdir(results_dir):
                     master_data.append({'Model': pretty_name, 'Type': 'Traditional ML', 'Accuracy': acc})
                     break
 
-# --- THE BIG MASTER COMPARISON GRAPH ---
+# --- MASTER COMPARISON GRAPH ---
 print("\n📊 Generating Master Comparison Graph...")
 df = pd.DataFrame(master_data).sort_values(by='Accuracy', ascending=False)
 if not df.empty:
     fig, ax = plt.subplots(figsize=(12, 7), dpi=300)
     
-    # Gold for Champion, Indigo for DL, Slate for ML
+
     colors = ['#0ea5e9' if 'Proposed' in x else ('#6366f1' if y == 'Deep Learning' else '#94a3b8') for x, y in zip(df['Model'], df['Type'])]
     
     sns.barplot(x='Model', y='Accuracy', data=df, palette=colors, ax=ax, edgecolor="none", zorder=3)

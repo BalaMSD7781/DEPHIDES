@@ -45,3 +45,6 @@ dataset/big_dataset/
 test_results/RF/model.pkl
 test_results/NB/model.pkl
 test_results/SVM/model.pkl
+# Keep the champion model so predict.py works out of the box (~5 MB)
+!test_results/cnn_bilstm/best_model.h5
+!dataset/README.md
